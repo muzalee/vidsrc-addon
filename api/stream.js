@@ -51,8 +51,8 @@ export default async function handler(req, res) {
         },
       });
     }
-  } catch {
-    // scraper failed — fall through to browser mirrors
+  } catch (err) {
+  console.error("VidSrc scraper failed:", err);
   }
 
   for (const { name, url } of buildEmbedUrls(parsed)) {
