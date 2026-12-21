@@ -17,13 +17,14 @@ export default async function handler(req, res) {
   if (type !== parsed.type) return res.status(200).json({ streams: [] });
 
   const streams = [];
+  let debugError = null;
 
   try {
     const tmdbId = await imdbToTmdb({
       imdbId: parsed.imdbId,
       type: parsed.type,
     });
-    if (!tmdbId) throw new Error("no tmdb id");
+    if (!tmdbId) throw new Error("no tmdb id - TMDB_API_KEY missing or invalid");
 
     const libType = parsed.type === "series" ? "tv" : "movie";
     const season = parsed.season != null ? String(parsed.season) : null;
@@ -50,9 +51,11 @@ export default async function handler(req, res) {
           },
         },
       });
+    } else {
+      debugError = "Scraper ran but returned no hlsUrl: " + JSON.stringify(result);
     }
-  } catch {
-    // scraper failed — fall through to browser mirrors
+  } catch (err) {
+    debugError = err.message;
   }
 
   for (const { name, url } of buildEmbedUrls(parsed)) {
@@ -64,5 +67,5 @@ export default async function handler(req, res) {
     });
   }
 
-  return res.status(200).json({ streams });
+  return res.status(200).json({ debugError, streams });
 }
